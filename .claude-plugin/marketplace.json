@@ -1,0 +1,11 @@
+{
+  "name": "claude-session-status",
+  "owner": { "name": "AurelBec" },
+  "plugins": [
+    {
+      "name": "session-status",
+      "source": "./",
+      "description": "Live status emoji in Claude desktop session titles, plus a /rename-sessions skill."
+    }
+  ]
+}
