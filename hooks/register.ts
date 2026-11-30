@@ -19,6 +19,8 @@ const WRAP_UP = 'mcp__ccd_turn__wrap_up'
 
 // Did the current turn end on a question for the user?
 let askedThisTurn = false
+// Did Stop report background tasks or crons still running?
+let pendingThisTurn = false
 
 async function callJson($: any, input: Record<string, unknown>): Promise<any> {
   const r = await $.tool.call(input)
@@ -64,6 +66,7 @@ export const register: Register = on => {
     const started = await next(e)
     if (!e.agentId) {
       askedThisTurn = false
+      pendingThisTurn = false
       await swap($, ['⏳', '☑️', '✅', '💤', '⚠️', '✔️', '📬', '❌', '💬'], '🔄')
     }
     return started
@@ -75,22 +78,26 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Normal end of turn. If Claude did not set a final status (✅ 🚀 💤 ⚠️):
-  // 💬 if it waits on you, ⏳ if it waits on a result, ☑️ otherwise.
+  // Background work seen by Stop. Another plugin's Stop hook may answer without
+  // calling next(), so Stop is not guaranteed to reach us: only record here.
   on('classic.Stop', async ($, e, next) => {
     const done = await next(e)
-    const pending = (e.background_tasks?.length ?? 0) > 0 || (e.session_crons?.length ?? 0) > 0
-    await swap($, ['🔄'], async selfId =>
-      askedThisTurn ? '💬' : pending || (await hasRunningChild($, selfId)) ? '⏳' : '☑️',
-    )
+    pendingThisTurn = (e.background_tasks?.length ?? 0) > 0 || (e.session_crons?.length ?? 0) > 0
     return done
   })
 
-  // Turn interrupted or died on an error: Stop does not fire, so decide here.
+  // End of a main-thread turn, whatever its reason. If Claude did not set a final
+  // status (✅ 🚀 💤 ⚠️): 💬 if it waits on you or you interrupted it, ⚠️ on an error,
+  // ⏳ if it waits on a result, ☑️ otherwise.
   on('turn.complete', async ($, e, next) => {
     const done = await next(e)
-    if (!e.agentId && e.reason !== 'answer') {
-      await swap($, ['🔄'], e.reason === 'aborted' ? '💬' : '⚠️')
+    if (!e.agentId) {
+      await swap($, ['🔄'], async selfId => {
+        if (e.reason === 'aborted') return '💬'
+        if (e.reason !== 'answer') return '⚠️'
+        if (askedThisTurn) return '💬'
+        return pendingThisTurn || (await hasRunningChild($, selfId)) ? '⏳' : '☑️'
+      })
     }
     return done
   })
