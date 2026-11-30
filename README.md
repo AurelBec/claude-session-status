@@ -14,7 +14,7 @@ itself, a type emoji, and a short task.
 
 | Piece | What it does |
 | --- | --- |
-| `hooks/register.ts` | Plugin hooks that swap the status emoji automatically: 🔄 when a turn starts; at the end 💬 (Claude asked you something), ⏳ (background work or a child session still running) or ☑️ (delivered); 💬 if you interrupt, ⚠️ if the turn dies on an error. ✅ 🚀 💤 are left to Claude. If Claude forgot to name the session, the title gets `<status>🆕` in front at the end of the turn. |
+| `hooks/register.ts` | Plugin hooks that swap the status emoji automatically: 🔄 when a turn starts; 💬 while Claude asks you a question mid-turn; at the end 💬 (Claude asked you something in the end-of-turn box), ⏳ (Claude started background work this turn, or a child session is still running) or ☑️ (delivered); 💬 if you interrupt, ⚠️ if the turn dies on an error. ✅ 🚀 💤 are left to Claude. If Claude forgot to name the session, the title gets `<status>🆕` in front at the end of the turn. |
 | `skills/rename-sessions` | `/rename-sessions`: batch-rename existing sessions to the convention, with a preview table before anything changes. |
 | `CONVENTION.md` | The naming rules Claude follows (format, emoji lists, when to rename). Goes in your `~/.claude/CLAUDE.md`. |
 
@@ -63,7 +63,14 @@ Claude Code plugin hooks. It does nothing in claude.ai chat or in the plain term
 
 - A question Claude asks only in prose (not in the end-of-turn box) gives ☑️ instead of 💬.
   The convention tells Claude to use the box.
-- A title without a leading status emoji is never touched.
+- ⏳ covers background work started during the turn (a background Bash command, a background
+  agent, Monitor, Workflow, CronCreate, ScheduleWakeup) and child sessions still running. Work
+  started in an earlier turn and still running when you send a new message is not seen: that
+  turn ends on ☑️. When the work ends, its notification starts a new turn, which settles again.
+- The hooks use no `classic.*` (Stop) or `prompt.*` event: on a machine with managed settings
+  (Team and Enterprise organizations), the built-in `cc-plugin-sec-default` plugin keeps those
+  events away from the plugins you install. That is also why the naming rules live in
+  `~/.claude/CLAUDE.md` rather than in the plugin.
 
 ## License
 
