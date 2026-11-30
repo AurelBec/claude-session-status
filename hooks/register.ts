@@ -33,18 +33,27 @@ async function callJson($: any, input: Record<string, unknown>): Promise<any> {
 }
 
 // Replaces the leading status with `to` (or what `to()` returns),
-// only if the current status is in `from`. A title without a status is left alone.
+// only if the current status is in `from`. A title without a status is left alone,
+// unless `adopt` is set: then it gets the status and the temporary 🆕 type.
 async function swap(
   $: any,
   from: readonly Status[],
   to: Status | ((selfId: string) => Promise<Status>),
+  adopt = false,
 ): Promise<void> {
   try {
     const self = await callJson($, { tool: GET, session_id: 'self' })
     const title: string | undefined = self?.title
     if (!title) return
     const current = STATUSES.find(s => title.startsWith(s))
-    if (!current || !from.includes(current)) return
+    if (!current) {
+      // Claude forgot to name the session: adopt the title with the temporary 🆕 type.
+      if (!adopt) return
+      const next = typeof to === 'function' ? await to(self.sessionId) : to
+      await $.tool.call({ tool: SET, session_id: 'self', title: `${next}🆕 ${title.trim()}` })
+      return
+    }
+    if (!from.includes(current)) return
     const next = typeof to === 'function' ? await to(self.sessionId) : to
     if (next === current) return
     await $.tool.call({ tool: SET, session_id: 'self', title: next + title.slice(current.length) })
@@ -97,7 +106,7 @@ export const register: Register = on => {
         if (e.reason !== 'answer') return '⚠️'
         if (askedThisTurn) return '💬'
         return pendingThisTurn || (await hasRunningChild($, selfId)) ? '⏳' : '☑️'
-      })
+      }, true)
     }
     return done
   })
