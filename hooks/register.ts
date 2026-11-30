@@ -12,9 +12,10 @@ const LIST = 'mcp__ccd_session_mgmt__list_sessions'
 const WRAP_UP = 'mcp__ccd_turn__wrap_up'
 
 // Tools whose call leaves work running after the turn: its notification or wakeup
-// starts a later turn, which settles the status again. Detected at launch only, because
-// on a managed machine (Team / Enterprise) the built-in sec-default plugin keeps
-// classic.* events such as Stop, and their background_tasks list, away from plugins.
+// starts a later turn, which settles the status again. Detected at launch, because on a
+// managed machine (Team / Enterprise) the built-in sec-default plugin keeps classic.*
+// events such as Stop, and their background_tasks list, away from plugins. Where Stop
+// does reach us, its list also covers work started in an earlier turn.
 function launchesBackgroundWork(tool: string, input: any, result: any): boolean {
   if (!result || typeof result !== 'object') return false
   switch (tool) {
@@ -36,6 +37,8 @@ function launchesBackgroundWork(tool: string, input: any, result: any): boolean 
 // Per main-loop turn: did Claude end on a question, did it leave work running?
 let askedThisTurn = false
 let launchedThisTurn = false
+// Did Stop (when it reaches us) report background work or crons still pending?
+let stopPending = false
 
 
 async function callJson($: any, input: Record<string, unknown>): Promise<any> {
@@ -90,6 +93,7 @@ export const register: Register = on => {
     if (!e.agentId) {
       askedThisTurn = false
       launchedThisTurn = false
+      stopPending = false
       await swap($, ['⏳', '☑️', '✅', '💤', '⚠️', '✔️', '📬', '❌', '💬'], '🔄')
     }
     return started
@@ -125,6 +129,14 @@ export const register: Register = on => {
     return r
   })
 
+  // Stop, where it reaches us (no sec-default plugin): the engine's own list of the
+  // background work and crons still pending, earlier turns' included. Record only.
+  on('classic.Stop', async ($, e, next) => {
+    const done = await next(e)
+    stopPending = (e.background_tasks?.length ?? 0) > 0 || (e.session_crons?.length ?? 0) > 0
+    return done
+  })
+
   // End of a main-loop turn, whatever its reason, unless Claude set a final status
   // (✅ 🚀 💤 ⚠️): 💬 if it waits on the user or was interrupted, ⚠️ on an error,
   // ⏳ if work it started is still running, ☑️ otherwise.
@@ -138,7 +150,7 @@ export const register: Register = on => {
           if (e.reason === 'aborted') return '💬'
           if (e.reason !== 'answer') return '⚠️'
           if (askedThisTurn) return '💬'
-          return launchedThisTurn || (await hasRunningChild($, selfId)) ? '⏳' : '☑️'
+          return launchedThisTurn || stopPending || (await hasRunningChild($, selfId)) ? '⏳' : '☑️'
         },
         true,
       )

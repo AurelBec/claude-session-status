@@ -1,5 +1,5 @@
 {
   "name": "session-status",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Status emoji in session titles kept up to date by hooks (🔄 ⏳ 💬 ☑️ ⚠️), plus /rename-sessions. Naming rules go in ~/.claude/CLAUDE.md."
 }

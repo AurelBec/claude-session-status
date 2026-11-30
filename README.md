@@ -64,13 +64,14 @@ Claude Code plugin hooks. It does nothing in claude.ai chat or in the plain term
 - A question Claude asks only in prose (not in the end-of-turn box) gives ☑️ instead of 💬.
   The convention tells Claude to use the box.
 - ⏳ covers background work started during the turn (a background Bash command, a background
-  agent, Monitor, Workflow, CronCreate, ScheduleWakeup) and child sessions still running. Work
-  started in an earlier turn and still running when you send a new message is not seen: that
-  turn ends on ☑️. When the work ends, its notification starts a new turn, which settles again.
-- The hooks use no `classic.*` (Stop) or `prompt.*` event: on a machine with managed settings
-  (Team and Enterprise organizations), the built-in `cc-plugin-sec-default` plugin keeps those
-  events away from the plugins you install. That is also why the naming rules live in
-  `~/.claude/CLAUDE.md` rather than in the plugin.
+  agent, Monitor, Workflow, CronCreate, ScheduleWakeup) and child sessions still running. On a
+  personal machine the Stop event also reports work started in an earlier turn and still running.
+  When the work ends, its notification starts a new turn, which settles again.
+- Machines with managed settings (Team and Enterprise organizations) run the built-in
+  `cc-plugin-sec-default` plugin, which keeps `classic.*` (Stop) and `prompt.*` events away from
+  the plugins you install. There, ⏳ comes from the tool calls alone: work started in an earlier
+  turn and still running when you send a new message is not seen, and that turn ends on ☑️.
+  That is also why the naming rules live in `~/.claude/CLAUDE.md` rather than in the plugin.
 
 ## License
 
