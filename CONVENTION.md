@@ -9,8 +9,10 @@ Format: `<status><type> <short task>`
 - Example: `🔄🐛 crash when a fight starts`
 
 When to rename:
-- On the session's first message, once the task is understood (status 🔄).
-- When the session's scope clearly changes.
+- **First turn of every session, before any other action (even a question)**: load
+  `set_session_title` via ToolSearch and name the session. Do not wait to understand the task
+  fully: if the type is not clear yet, use the temporary type 🆕 (e.g. `🔄🆕 question about hooks`).
+- Refine the name (type, task) as soon as the task is clear, and again when the scope changes.
 - When the status becomes ✅ (I approve, or you just committed / pushed), 🚀 (PR open),
   💤 (paused) or ⚠️ (failure, or an error that blocks you): set it yourself before ending your turn.
 Do not manage 🔄, ⏳, 💬 and ☑️: the `session-status` plugin sets 🔄 at the start of each turn,
@@ -41,6 +43,7 @@ Type / role (second emoji, it stays):
 - 🔧 config / tooling / setup
 - 🚢 release / deployment
 - 👀 code review
+- 🆕 temporary: type not known yet, replace it once the task is clear
 
 Use only emoji from these two lists. If no type really fits, pick another one and tell me in
 one line so I can decide whether to add it. A session started by an orchestrator takes its own
